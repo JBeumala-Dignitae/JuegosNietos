@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¡Reto de Multiplicar!</title>
+    <style>
+        :root {
+            --primary: #FF5722;
+            --secondary: #4CAF50;
+            --accent: #2196F3;
+            --bg: #FFF9C4;
+            --text: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            position: relative;
+            border: 8px solid var(--primary);
+        }
+
+        h1 { color: var(--primary); font-size: 3rem; margin-bottom: 1rem; }
+        h2 { color: var(--accent); }
+
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .top-right {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            text-align: right;
+        }
+
+        #timer {
+            font-size: 4rem;
+            color: #f44336;
+            display: block;
+        }
+
+        #score-display {
+            font-size: 1.5rem;
+            color: var(--secondary);
+        }
+
+        input[type="text"], input[type="number"] {
+            font-size: 1.5rem;
+            padding: 10px;
+            border-radius: 15px;
+            border: 3px solid var(--accent);
+            width: 80%;
+            margin: 10px 0;
+            text-align: center;
+        }
+
+        button {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            transform: scale(1.1);
+            background: #45a049;
+        }
+
+        .hidden { display: none; }
+
+        .multiplication {
+            font-size: 5rem;
+            margin: 40px 0;
+            color: var(--text);
+        }
+
+        .user-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .user-badge {
+            background: var(--accent);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+
+        .final-score {
+            font-size: 4rem;
+            color: var(--primary);
+            margin: 20px 0;
+        }
+
+        .percent {
+            font-size: 2.5rem;
+            color: var(--secondary);
+        }
+
+        .links {
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .link-btn {
+            background: var(--accent);
+            text-decoration: none;
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="screen-auth">
+            <h1>¡Hola! 👋</h1>
+            <p>Escribe tu nombre para empezar:</p>
+            <input type="text" id="username-input" placeholder="Tu nombre aquí">
+            <br>
+            <button onclick="login()">¡Jugar!</button>
+            <div id="existing-users" class="user-list"></div>
+        </div>
+
+        <div id="screen-config" class="hidden">
+            <div id="user-welcome" style="font-size: 1.5rem; color: var(--accent); font-weight: bold;"></div>
+            <h2>¿Hasta qué tabla quieres practicar?</h2>
+            <p>(Elige del 2 al 12)</p>
+            <input type="number" id="max-table" min="2" max="12" value="10">
+            <br>
+            <button onclick="startGame()">¡Empezar Partida!</button>
+        </div>
+
+        <div id="screen-game" class="hidden">
+            <div class="header-info">
+                <span id="current-player-name"></span>
+                <span id="max-label"></span>
+            </div>
+            <div class="top-right">
+                <div id="timer">10</div>
+                <div id="score-display">Puntos: 0</div>
+            </div>
+            
+            <div id="game-area">
+                <div class="multiplication" id="math-question">5 x 4</div>
+                <input type="number" id="answer-input" placeholder="?">
+                <br>
+                <button onclick="checkAnswer()">Enviar</button>
+            </div>
+        </div>
+
+        <div id="screen-results" class="hidden">
+            <h1>¡Fin de la partida!</h1>
+            <div class="final-score" id="final-points">0</div>
+            <div class="percent" id="final-percent">0%</div>
+            <div class="links">
+                <button onclick="showConfig()">Nueva Partida</button>
+                <button style="background: var(--accent);" onclick="location.reload()">Cambiar de Jugador</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = "";
+        let maxTableValue = 10;
+        let currentQuestion = 0;
+        let totalScore = 0;
+        let timeLeft = 10;
+        let timerInterval;
+        let num1, num2;
+
+        const screens = {
+            auth: document.getElementById('screen-auth'),
+            config: document.getElementById('screen-config'),
+            game: document.getElementById('screen-game'),
+            results: document.getElementById('screen-results')
+        };
+
+        // Cargar usuarios al inicio
+        window.onload = () => {
+            renderUsers();
+        };
+
+        function showScreen(screenName) {
+            Object.values(screens).forEach(s => s.classList.add('hidden'));
+            screens[screenName].classList.remove('hidden');
+        }
+
+        function renderUsers() {
+            const users = JSON.parse(localStorage.getItem('users') || '{}');
+            const container = document.getElementById('existing-users');
+            container.innerHTML = Object.keys(users).length ? '<p>O elige tu nombre:</p><br>' : '';
+            Object.keys(users).forEach(u => {
+                const badge = document.createElement('div');
+                badge.className = 'user-badge';
+                badge.innerText = u;
+                badge.onclick = () => { currentUser = u; showConfig(); };
+                container.appendChild(badge);
+            });
+        }
+
+        function login() {
+            const name = document.getElementById('username-input').value.trim();
+            if (name) {
+                currentUser = name;
+                let users = JSON.parse(localStorage.getItem('users') || '{}');
+                if (!users[name]) users[name] = [];
+                localStorage.setItem('users', JSON.stringify(users));
+                showConfig();
+            }
+        }
+
+        function showConfig() {
+            document.getElementById('user-welcome').innerText = `Jugador: ${currentUser}`;
+            showScreen('config');
+        }
+
+        function startGame() {
+            maxTableValue = parseInt(document.getElementById('max-table').value);
+            if (maxTableValue < 2) maxTableValue = 2;
+            if (maxTableValue > 12) maxTableValue = 12;
+
+            currentQuestion = 0;
+            totalScore = 0;
+            document.getElementById('current-player-name').innerText = currentUser;
+            document.getElementById('max-label').innerText = `Tabla Max: ${maxTableValue}`;
+            document.getElementById('score-display').innerText = `Puntos: 0`;
+            
+            showScreen('game');
+            nextQuestion();
+        }
+
+        function nextQuestion() {
+            if (currentQuestion >= 20) {
+                endGame();
+                return;
+            }
+
+            currentQuestion++;
+            num1 = Math.floor(Math.random() * maxTableValue) + 1;
+            num2 = Math.floor(Math.random() * 10) + 1;
+
+            document.getElementById('math-question').innerText = `${num1} x ${num2}`;
+            document.getElementById('answer-input').value = "";
+            document.getElementById('answer-input').focus();
+
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 10;
+            document.getElementById('timer').innerText = timeLeft;
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    nextQuestion(); // Se acabó el tiempo, 0 puntos
+                }
+            }, 1000);
+        }
+
+        function checkAnswer() {
+            const userAnswer = parseInt(document.getElementById('answer-input').value);
+            const correctAnswer = num1 * num2;
+
+            if (userAnswer === correctAnswer) {
+                // Lógica de puntos: 10 al seg 1, 9 al seg 2... 1 al seg 10.
+                // Si responde al segundo 0 de haber empezado (timeLeft 10), gana 10.
+                let points = timeLeft;
+                if (points < 1) points = 1; // Mínimo 1 punto si acierta justo al final
+                totalScore += points;
+                document.getElementById('score-display').innerText = `Puntos: ${totalScore}`;
+            }
+
+            clearInterval(timerInterval);
+            nextQuestion();
+        }
+
+        // Permitir pulsar Enter para responder
+        document.getElementById('answer-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkAnswer();
+        });
+
+        function endGame() {
+            clearInterval(timerInterval);
+            showScreen('results');
+            
+            const percent = Math.round((totalScore / 200) * 100);
+            document.getElementById('final-points').innerText = `${totalScore} Puntos`;
+            document.getElementById('final-percent').innerText = `${percent}% de éxito`;
+
+            // Guardar puntuación
+            let users = JSON.parse(localStorage.getItem('users') || '{}');
+            users[currentUser].push({
+                score: totalScore,
+                date: new Date().toLocaleDateString(),
+                max: maxTableValue
+            });
+            localStorage.setItem('users', JSON.stringify(users));
+        }
+    </script>
+</body>
+</html>
